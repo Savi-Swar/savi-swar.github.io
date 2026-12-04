@@ -119,17 +119,16 @@ p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
       the median of 10 runs is <strong>21.6M messages/s</strong> (range 21.3M to 21.9M, load
       average 1.8) at <strong>p99 248 ns</strong> per message. An interleaved A/B in the same
       slot caught the pre-trade risk layer cutting replay to 6.0M messages/s; after the fix
-      it runs at 21.8M with a byte-identical event log.
+      it runs at 21.8M, against 27.9M without the risk layer, with a byte-identical event log.
     </p>
     <p>
-      A Raft-replicated shard (fsync on) took 50 SIGKILLs of its leader under client load:
-      <strong>466,621 orders acknowledged, none missing from the final log, none accepted
-      twice</strong>, and all three replicas ended with identical logs. Median failover was
-      95 ms, with 28 of 50 under 100 ms. The 1,000-kill run is pending: the first attempt was
-      stopped about a third of the way in, and it waits for log compaction in the server. This
-      50-kill run was built before the risk fix, so a rerun on the fixed build is pending too.
-      Every number on the results page names the commit and the load average of the run
-      that produced it.
+      A Raft-replicated shard took 1,000 SIGKILLs of its leader under client load (fsync
+      off, snapshots on): <strong>4,068,021 orders acknowledged, none missing from the final
+      log, none accepted twice</strong>, and all three replicas ended with identical logs.
+      Median failover was 95.6 ms, p90 135.7 ms and worst case 268.9 ms, with 567 of the
+      1,000 under 100 ms, so the roadmap target of failover under 100 ms is not met. A
+      50-kill run with fsync on, on the same fixed build, had a median of 103.3 ms. The
+      results page shows each run's numbers from the committed JSON.
     </p>
   </section>
 
@@ -137,8 +136,8 @@ p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
     <h3>search-engine <span class="meta">2026 · <a href="https://github.com/Savi-Swar/search-engine">source</a></span></h3>
     <p>
       A search and ranking engine built from the inverted index up in Rust. Scored against
-      Pyserini's Lucene BM25 on eight BEIR datasets, the mean gap is
-      <strong>&minus;0.02 nDCG@10 points</strong> (&minus;0.03 with Lucene's lossy length
+      Pyserini's Lucene BM25 on 13 BEIR datasets, the mean gap is
+      <strong>&minus;0.06 nDCG@10 points</strong> (&minus;0.03 with Lucene's lossy length
       norms); the largest single gaps are +0.62 (ArguAna, in my favour) and &minus;0.58
       (Touch&eacute;-2020, against me).
       Hybrid retrieval, BM25 plus bge-small vectors fused by reciprocal rank fusion, adds
@@ -148,8 +147,8 @@ p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
     </p>
     <p>
       The vector index is a hand-written HNSW: on 100,000 arXiv abstract vectors it reaches
-      <strong>recall@10 of 0.984</strong> at ef&nbsp;=&nbsp;40, at 12.1k queries/s on all
-      cores (median of 5 runs, 9.0k to 19.3k).
+      <strong>recall@10 of 0.985</strong> at ef&nbsp;=&nbsp;40, at 44.0k queries/s on all
+      cores (median of 5 runs, 43.2k to 44.4k).
     </p>
   </section>
 
@@ -160,13 +159,14 @@ p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
       filters, leveled compaction, then Raft replication and MVCC snapshot-isolation
       transactions (10 tests, including write skew and phantoms). Against RocksDB on YCSB A
       to F (1M records of 1000 B, 8 client threads, median of 3 runs on an Apple M4), every
-      workload lands <strong>inside the measured noise floor</strong>. That floor is wide, up
-      to &plusmn;309% on a shared machine, so the honest result is
-      &ldquo;not distinguishable&rdquo;, not &ldquo;faster&rdquo;.
+      workload lands <strong>within 1.28x of RocksDB's median</strong>, inside the 2x target.
+      Five of the six are inside the measured noise floor, about 55% run to run, so there the
+      honest result is &ldquo;not distinguishable&rdquo;, not &ldquo;faster&rdquo;; read-only
+      C is a real 1.28x gap in RocksDB's favour.
     </p>
     <p>
-      Point-read p99 on the read-only workload is <strong>148 &micro;s</strong> (RocksDB
-      169 &micro;s). Write amplification is higher, 4.0 to 4.3 against RocksDB's 3.4 to 3.9.
+      Point-read p99 on the read-only workload is <strong>15 &micro;s</strong> (RocksDB
+      11 &micro;s). Write amplification is higher, 4.0 to 4.3 against RocksDB's 3.4 to 3.9.
       Crash-tested with 6 rounds of killing the process mid-write: 0 acknowledged keys lost.
     </p>
   </section>
