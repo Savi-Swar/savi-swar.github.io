@@ -116,14 +116,20 @@ p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
       A sharded matching engine in C++20, served over gRPC and deployable on Kubernetes,
       built to be deterministic: the same input file produces a byte-identical trade log,
       and CI checks it. On one Apple M4 shard, in process, over 1M messages and 4 symbols,
-      the median of 10 runs is <strong>10.5M messages/s</strong> (range 7.3M to 17.5M on a
-      busy machine) at <strong>p99 576 ns</strong> per message.
+      the median of 10 runs is <strong>21.6M messages/s</strong> (range 21.3M to 21.9M, load
+      average 1.8) at <strong>p99 248 ns</strong> per message. An interleaved A/B in the same
+      slot caught the pre-trade risk layer cutting replay to 6.0M messages/s; after the fix
+      it runs at 21.8M with a byte-identical event log.
     </p>
     <p>
-      A Raft-replicated shard took 20 SIGKILLs of its leader under client load:
-      <strong>90,070 orders acknowledged, none missing from the final log, none accepted
-      twice</strong>, and all three replicas ended with byte-identical logs. Every number
-      on the results page names the commit and the load average of the run that produced it.
+      A Raft-replicated shard (fsync on) took 50 SIGKILLs of its leader under client load:
+      <strong>466,621 orders acknowledged, none missing from the final log, none accepted
+      twice</strong>, and all three replicas ended with identical logs. Median failover was
+      95 ms, with 28 of 50 under 100 ms. The 1,000-kill run is pending: the first attempt was
+      stopped about a third of the way in, and it waits for log compaction in the server. This
+      50-kill run was built before the risk fix, so a rerun on the fixed build is pending too.
+      Every number on the results page names the commit and the load average of the run
+      that produced it.
     </p>
   </section>
 
