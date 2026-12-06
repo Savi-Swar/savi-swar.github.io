@@ -118,19 +118,21 @@ p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
       A sharded matching engine in C++20, served over gRPC and deployable on Kubernetes,
       built to be deterministic: the same input file produces a byte-identical trade log,
       and CI checks it. On one Apple M4 shard, in process, over 1M messages and 4 symbols,
-      the median of 10 runs is <strong>21.6M messages/s</strong> (range 21.3M to 21.9M, load
-      average 1.8) at <strong>p99 248 ns</strong> per message. An interleaved A/B in the same
-      slot caught the pre-trade risk layer cutting replay to 6.0M messages/s; after the fix
-      it runs at 21.8M, against 27.9M without the risk layer, with a byte-identical event log.
+      the median of 11 replay processes is <strong>20.4M messages/s</strong> (20.1M to 20.7M
+      across processes, load average 2.1) at <strong>p99 208 ns</strong> per message, with the
+      order id history on; the history costs about 4% on this machine. Before it, an
+      interleaved A/B caught the pre-trade risk layer cutting replay to 6.0M messages/s;
+      after the fix it ran at 21.8M, against 27.9M without the risk layer, with a
+      byte-identical event log.
     </p>
     <p>
       A Raft-replicated shard took 1,000 SIGKILLs of its leader under client load (fsync
       off, snapshots on): <strong>4,068,021 orders acknowledged, none missing from the final
       log, none accepted twice</strong>, and all three replicas ended with identical logs.
       Median failover was 95.6 ms, p90 135.7 ms and worst case 268.9 ms, with 567 of the
-      1,000 under 100 ms, so the roadmap target of failover under 100 ms is not met. A
-      50-kill run with fsync on, on the same fixed build, had a median of 103.3 ms. The
-      results page shows each run's numbers from the committed JSON.
+      1,000 under 100 ms, so the roadmap target of failover under 100 ms is not met. Two
+      50-kill runs with fsync on, with the same pre-vote fix, had medians of 90.8 ms and
+      103.3 ms. The results page shows each run's numbers from the committed JSON.
     </p>
   </section>
 
