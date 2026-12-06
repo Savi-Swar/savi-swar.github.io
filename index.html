@@ -91,8 +91,12 @@ p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
       engine reaches <strong>0.86 of its throughput on a matched workload</strong> (5 runs
       each, 95% interval 0.71 to 1.06, so parity is not excluded), and 73% at concurrency 8
       and 32 in a same-session, order-swapped run on a 1.5B model. On a copy-heavy workload,
-      speculative decoding inside the graphed engine serves 0.83 to 0.85 of vLLM with its own
-      n-gram speculation at concurrency 1 and 0.90 at concurrency 4. The kernel is 4.5&times; to 7.8&times;
+      after a fix that closed each stream up to 250 ms late, speculative decoding inside the
+      graphed engine <strong>matches vLLM with its own n-gram speculation at concurrency 1</strong>
+      (1.01 to 1.04 of its throughput, within noise) and serves 0.96 to 1.02 of it at
+      concurrency 4, the low end when every prompt repeats and vLLM likely serves it from its
+      prefix cache. On prompts neither server has seen, the first token arrives in 70 ms against vLLM's 91 at
+      concurrency 1. The kernel is 4.5&times; to 7.8&times;
       faster than PyTorch's SDPA path at the op level (batch 1 to 32), and CUDA graphs cut a
       batch-1 decode step from 34 ms to 9.4 ms.
     </p>
