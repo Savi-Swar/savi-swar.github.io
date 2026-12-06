@@ -156,21 +156,42 @@ p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
   </section>
 
   <section class="project">
-    <h3>storage-engine <span class="meta">2026 · <a href="https://github.com/Savi-Swar/storage-engine">source</a></span></h3>
+    <h3>storage-engine <span class="meta">2026 · <a href="https://github.com/Savi-Swar/storage-engine">source</a> · <a href="/storage-engine/">results</a></span></h3>
     <p>
       An LSM-tree key-value store in Rust: write-ahead log, memtable, SSTables, Bloom
       filters, leveled compaction, then Raft replication and MVCC snapshot-isolation
-      transactions (10 tests, including write skew and phantoms). Against RocksDB on YCSB A
+      transactions across shards. Against RocksDB on YCSB A
       to F (1M records of 1000 B, 8 client threads, median of 3 runs on an Apple M4), every
       workload lands <strong>within 1.28x of RocksDB's median</strong>, inside the 2x target.
-      Five of the six are inside the measured noise floor, about 55% run to run, so there the
-      honest result is &ldquo;not distinguishable&rdquo;, not &ldquo;faster&rdquo;; read-only
-      C is a real 1.28x gap in RocksDB's favour.
+      Five of the six are inside the measured noise, with run-to-run spreads of up to 62%, so
+      there the honest result is &ldquo;not distinguishable&rdquo;, not &ldquo;faster&rdquo;;
+      read-only C is a real 1.28x gap in RocksDB's favour. Both engines ran with fsync off,
+      on a laptop with some swap in use. Point reads' own p99 is
+      <strong>14 to 22 &micro;s</strong> across workloads, median of 3 runs (RocksDB 11 to
+      22 &micro;s); the worst single run reached 112 &micro;s, still under the 1 ms target. Write amplification is
+      higher, 4.0 to 4.2 against RocksDB's 3.4 to 3.9, and the 500k writes/s target is not
+      met: 228k at 1000 B values and 326k at 100 B (RocksDB 285k and 476k, one run each).
     </p>
     <p>
-      Point-read p99 on the read-only workload is <strong>15 &micro;s</strong> (RocksDB
-      11 &micro;s). Write amplification is higher, 4.0 to 4.3 against RocksDB's 3.4 to 3.9.
-      Crash-tested with 6 rounds of killing the process mid-write: 0 acknowledged keys lost.
+      With 3 nodes on one machine, the first write after a leader stop takes a median of
+      <strong>120 ms</strong> (worst 591 ms over 10 runs). Transactions ran
+      <strong>50 hours of load</strong> under Jepsen-style fault injection at one commit,
+      summed over 304 short chunks on 16 parallel 3-node clusters (about 3 h each): 56,408
+      faults, 0 snapshot-isolation violations. The first 50-hour attempt found a stale
+      read and was stopped; its suspected source, a snapshot install cut short by a kill, got
+      fixes, and the campaign restarted from zero. One stale read in a crash test, in the
+      same area, is still unexplained; it has not reproduced in 1,200 reruns. A campaign isolating the leader together with a learner, 10 hours
+      of load over 64 chunks on 8 parallel clusters, was linearizable in every chunk, and a
+      build that deliberately confirms reads through the learner fails the same chunk, as it
+      must.
+    </p>
+    <p>
+      A deterministic simulator runs the three nodes, their engines' background threads and
+      the clients under one seeded scheduler. With the fix taken out, it reproduces the
+      storage engine's lost wakeup that CI found first as a hung job, in <strong>10 of 200
+      engine seeds</strong> (the first at seed 8), and the same seeds pass with the fix. It reproduces a bug CI found; it did not find it.
+      A seed sweep on GitHub Actions is configured to run fresh seeds every 6 hours, and the
+      results page lists the sweeps recorded so far.
     </p>
   </section>
 
