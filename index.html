@@ -153,9 +153,13 @@ p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
       on two of the three, and I report that too.
     </p>
     <p>
-      The vector index is a hand-written HNSW: on 100,000 arXiv abstract vectors it reaches
-      <strong>recall@10 of 0.985</strong> at ef&nbsp;=&nbsp;40, at 44.0k queries/s on all
-      cores (median of 5 runs, 43.2k to 44.4k).
+      The vector index is a hand-written HNSW: on 1,000,000 arXiv abstract vectors it reaches
+      <strong>recall@10 of 0.966</strong> at ef&nbsp;=&nbsp;40, at 29.4k queries/s on all
+      cores of an M4 (hnswlib on the same vectors: 0.963 at 24.6k, though its macOS arm64
+      build has no NEON kernels, so that is not a fair speed comparison). BM25 queries use
+      MaxScore pruning, bit-identical to exhaustive scoring and <strong>5.8&times; faster</strong>
+      on the 2.7M-document NQ corpus (133 to 772 queries/s). A
+      <a href="/search-engine/">live demo</a> searches 2M arXiv documents.
     </p>
   </section>
 
@@ -279,9 +283,11 @@ p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
   <section class="job">
     <h3>Tara Ventures <span class="meta">Software Engineer · Jul–Oct 2026 · Singapore</span></h3>
     <p>
-      Built the company's first ad-optimization pipeline: LLM-generated creative
-      A/B-tested across verticals with a bandit-clustering feedback loop, plus
-      multi-armed-bandit budget allocation that prunes underperformers on its own.
+      Built the company's first ad-optimization pipeline, in Python on the Meta and
+      Google Ads APIs. It tested 200+ LLM-generated creative variants, embedded and
+      k-means-clustered them, and fed the winning clusters back into generation;
+      Thompson-sampling budget allocation, run as a scheduled job on Ads API metrics,
+      prunes underperformers on its own.
       Ad-driven revenue went from <strong>zero to 5:1 ROAS across 30 campaigns</strong>.
     </p>
   </section>
@@ -292,10 +298,12 @@ p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
       An agentic system that takes real CRM actions across a 71-tool registry, at
       <strong>98% tool-selection accuracy</strong> (162 of 165 labeled tasks over 3 runs). All 22 state-mutating capabilities
       are confirm-gated or undo-backed, enforced as a load-time invariant so nobody can
-      ship a tool that skips it. The routing layer spreads calls across 7 LLM providers
-      with per-task routing, fallback chains, and per-call cost attribution; a dual-judge
+      ship a tool that skips it. The routing layer spreads calls across 6 LLM providers
+      with per-task routing, fallback chains, and per-call cost attribution, and
+      <strong>99.7% of production calls succeed on the first try</strong>; a dual-judge
       benchmark exposed misrouted traffic, and rerouting <strong>cut per-task inference
-      cost 73%</strong> at tied quality. RAG is hybrid Postgres/pgvector, and fp16 quantization halved
+      cost 73%</strong> at tied quality. RAG is hybrid (pgvector HNSW fused with Postgres full-text ranking by RRF) at
+      <strong>97.8% answer accuracy</strong>, and fp16 quantization halved
       vector storage at no measured recall cost.
     </p>
   </section>
