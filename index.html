@@ -101,7 +101,7 @@ p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
       Where it trails: on short prompts with no shared prefix, against vLLM decoding plain
       greedy, nanoserve serves 88% to 96% of its throughput across concurrency 1, 8 and 32,
       and on the original 0.5B matched workload the graphed engine reaches 0.86 of vLLM
-      (5 runs each, 95% interval 0.71 to 1.06). The kernel is 4.5&times; to 7.8&times;
+      (5 runs each, 95% interval 0.71 to 1.06). The kernel is up to 7.8&times;
       faster than PyTorch's SDPA path at the op level (batch 1 to 32), and CUDA graphs cut a
       batch-1 decode step from 34 ms to 9.4 ms.
     </p>
@@ -186,7 +186,7 @@ p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
       there the honest result is &ldquo;not distinguishable&rdquo;, not &ldquo;faster&rdquo;;
       read-only C is a real 1.28x gap in RocksDB's favour. Both engines ran with fsync off,
       on a laptop with some swap in use. Point reads' own p99 is
-      <strong>14 to 22 &micro;s</strong> across workloads, median of 3 runs (RocksDB 11 to
+      <strong>at most 22 &micro;s</strong> across workloads, median of 3 runs (RocksDB also at most
       22 &micro;s); the worst single run reached 112 &micro;s, still under the 1 ms target. Write amplification is
       higher, 4.0 to 4.2 against RocksDB's 3.4 to 3.9, and the 500k writes/s target is not
       met: 228k at 1000 B values and 326k at 100 B (RocksDB 285k and 476k, one run each).
