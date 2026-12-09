@@ -87,31 +87,39 @@ paged KV + triton   252  █████▎
 
 p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
     <p>
-      That's <strong>23.7&times; naive</strong>. Against vLLM on the same T4, the graphed
-      engine reaches <strong>0.86 of its throughput on a matched workload</strong> (5 runs
-      each, 95% interval 0.71 to 1.06, so parity is not excluded), and 73% at concurrency 8
-      and 32 in a same-session, order-swapped run on a 1.5B model. On a copy-heavy workload,
-      after a fix that closed each stream up to 250 ms late, speculative decoding inside the
-      graphed engine <strong>matches vLLM with its own n-gram speculation at concurrency 1</strong>
-      (1.01 to 1.04 of its throughput, within noise) and serves 0.96 to 1.02 of it at
-      concurrency 4, the low end when every prompt repeats and vLLM likely serves it from its
-      prefix cache. On prompts neither server has seen, the first token arrives in 70 ms against vLLM's 91 at
-      concurrency 1. The kernel is 4.5&times; to 7.8&times;
+      That's <strong>23.7&times; naive</strong>. Against vLLM 0.34 on a T4 (Qwen2.5-1.5B,
+      same session, both server orders, both servers caching prefixes), nanoserve serves
+      <strong>1.11&times; vLLM's throughput on shared-prefix traffic</strong> at concurrency 32
+      and is level with it at 8. With vLLM's prefix cache off, the first token arrives
+      <strong>29% sooner</strong> at concurrency 1 (66.5 ms against 93.5 ms). A 7B model on one
+      L4 stays <strong>within 8% of vLLM</strong> (0.92&times; on shared prefix, 0.97&times; on
+      short prompts, vLLM ahead in both). Speculative decoding inside the graphed engine
+      matches vLLM's own n-gram speculation at concurrency 1 (1.01 to 1.04 of its throughput,
+      within noise).
+    </p>
+    <p>
+      Where it trails: on short prompts with no shared prefix, against vLLM decoding plain
+      greedy, nanoserve serves 88% to 96% of its throughput across concurrency 1, 8 and 32,
+      and on the original 0.5B matched workload the graphed engine reaches 0.86 of vLLM
+      (5 runs each, 95% interval 0.71 to 1.06). The kernel is 4.5&times; to 7.8&times;
       faster than PyTorch's SDPA path at the op level (batch 1 to 32), and CUDA graphs cut a
       batch-1 decode step from 34 ms to 9.4 ms.
     </p>
     <p>
-      I also ported the scheduler to C++ and proved the port equivalent by hashed replay of
-      every scheduling decision. For a 7B model split across two GPUs, pipeline-parallel
-      scheduling cut p99 time-to-first-token from 3.5 s to 0.50 s on the same 24-request
-      workload, at a cost in throughput (97 vs 114 tok/s).
+      I also ported the scheduler hot path to C++, checked to make the same scheduling
+      decisions as the Python scheduler by hash over replayed traces, with a lock-free
+      allocator that holds 365 Mops/s at 8 threads. A 7B model split across two T4s with
+      pipeline parallelism stays token-exact; interleaving microbatches cut p99
+      time-to-first-token from 3.5 s to 0.50 s on the same 24-request workload, at a cost in
+      throughput (97 vs 114 tok/s).
     </p>
     <p>
       Then the harness became an audit: every engine is checked token-exact against the
       baseline, and no speedup counts until it clears a measured noise floor. That rule
       killed several of my own first-pass results before it touched anyone else's.
-      Chaos-testing cancellation under load turned up the same bug class in vLLM's V1
-      scheduler (<a href="https://github.com/vllm-project/vllm/issues/49684">#49684</a>).
+      I also sent vLLM a fix for a V1 block-ID leak on aborted requests
+      (<a href="https://github.com/vllm-project/vllm/pull/49684">vllm-project/vllm#49684</a>,
+      open, not merged).
     </p>
   </section>
 
@@ -120,22 +128,24 @@ p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
     <p>
       A sharded matching engine in C++20, served over gRPC and deployable on Kubernetes,
       built to be deterministic: the same input file produces a byte-identical trade log,
-      and CI checks it. On one Apple M4 shard, in process, over 1M messages and 4 symbols,
-      the median of 11 replay processes is <strong>20.4M messages/s</strong> (20.1M to 20.7M
-      across processes, load average 2.1) at <strong>p99 208 ns</strong> per message, with the
-      order id history on; the history costs about 4% on this machine. Before it, an
-      interleaved A/B caught the pre-trade risk layer cutting replay to 6.0M messages/s;
-      after the fix it ran at 21.8M, against 27.9M without the risk layer, with a
-      byte-identical event log.
+      and CI checks it. It processes <strong>20.4M messages/s per shard in-process</strong>
+      at <strong>p99 208 ns</strong> per message: one Apple M4 shard, 1M messages over 4
+      symbols, median of 11 replay processes (20.1M to 20.7M across processes, load average
+      2.1), with the order id history on; the history costs about 4% on this machine. Before
+      it, an interleaved A/B caught the pre-trade risk layer cutting replay to under a
+      quarter of the bare engine's speed, with byte-identical output; after the fix the
+      engine runs at about four fifths of its bare speed with the risk layer in the path.
     </p>
     <p>
       A Raft-replicated shard took 1,000 SIGKILLs of its leader under client load (fsync
       off, snapshots on): <strong>4,068,021 orders acknowledged, none missing from the final
       log, none accepted twice</strong>, and all three replicas ended with identical logs.
-      Median failover was 95.6 ms, p90 135.7 ms and worst case 268.9 ms, with 567 of the
-      1,000 under 100 ms, so the roadmap target of failover under 100 ms is not met. Two
-      50-kill runs with fsync on, with the same pre-vote fix, had medians of 90.8 ms and
-      103.3 ms. The results page shows each run's numbers from the committed JSON.
+      In 3,000 more kills on GitHub Actions runners (fsync off), failover from the kill to the
+      next accepted order had a median of 65.5 to 65.9 ms and a <strong>p99 of 91.8 to
+      93.9 ms</strong> across the three 1,000-kill runs; 2,994 of the 3,000 were under 100 ms.
+      A simulated 7-day contest of 200 bots over gRPC, FIX and WebSocket sent
+      <strong>100M messages with no incident</strong>, and every shard log replayed
+      identically. The results page shows each run's numbers from the committed JSON.
     </p>
   </section>
 
@@ -143,13 +153,14 @@ p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
     <h3>search-engine <span class="meta">2026 · <a href="https://github.com/Savi-Swar/search-engine">source</a></span></h3>
     <p>
       A search and ranking engine built from the inverted index up in Rust. Scored against
-      Pyserini's Lucene BM25 on 13 BEIR datasets, the mean gap is
-      <strong>&minus;0.06 nDCG@10 points</strong> (&minus;0.03 with Lucene's lossy length
-      norms); the largest single gaps are +0.62 (ArguAna, in my favour) and &minus;0.58
-      (Touch&eacute;-2020, against me).
+      Pyserini's Lucene BM25 on 13 BEIR datasets, it comes <strong>within 0.3 nDCG@10 points
+      of Lucene's BM25 on all 13</strong> with Lucene's 1-byte length norms (mean gap
+      &minus;0.03). With exact document lengths the mean gap is &minus;0.06 and the largest
+      single gaps are +0.62 (ArguAna, in my favour) and &minus;0.58 (Touch&eacute;-2020,
+      against me).
       Hybrid retrieval, BM25 plus bge-small vectors fused by reciprocal rank fusion, adds
-      <strong>+7.03 nDCG@10 points</strong> over BM25 on average across SciFact, NFCorpus and
-      FiQA, mostly from FiQA. A zero-shot cross-encoder reranker made the fused list worse
+      <strong>up to +12.3 nDCG@10 points</strong> over BM25 (FiQA) and +7.03 on average across
+      SciFact, NFCorpus and FiQA. A zero-shot cross-encoder reranker made the fused list worse
       on two of the three, and I report that too.
     </p>
     <p>
@@ -157,8 +168,8 @@ p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
       <strong>recall@10 of 0.966</strong> at ef&nbsp;=&nbsp;40, at 29.4k queries/s on all
       cores of an M4 (hnswlib on the same vectors: 0.963 at 24.6k, though its macOS arm64
       build has no NEON kernels, so that is not a fair speed comparison). BM25 queries use
-      MaxScore pruning, bit-identical to exhaustive scoring and <strong>5.8&times; faster</strong>
-      on the 2.7M-document NQ corpus (133 to 772 queries/s). A
+      MaxScore pruning, which returns the exact top-k of exhaustive scoring and runs
+      <strong>5.8&times; faster</strong> on the 2.7M-document NQ corpus (133 to 772 queries/s). A
       <a href="/search-engine/">live demo</a> searches 2M arXiv documents.
     </p>
   </section>
@@ -179,6 +190,15 @@ p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
       22 &micro;s); the worst single run reached 112 &micro;s, still under the 1 ms target. Write amplification is
       higher, 4.0 to 4.2 against RocksDB's 3.4 to 3.9, and the 500k writes/s target is not
       met: 228k at 1000 B values and 326k at 100 B (RocksDB 285k and 476k, one run each).
+      On columnar tick data it beats DuckDB on all 5 aggregate queries
+      <strong>via chunk statistics</strong> (q4: 2.0 ms against 445 ms, answered from per-chunk
+      statistics); with statistics off, q4 decodes every row and is 7.14&times; slower than
+      DuckDB.
+    </p>
+    <p>
+      The keyspace is sharded by range, with online split and merge through each shard's Raft
+      log and 0 acknowledged writes lost, and transactions across shards are Percolator-style
+      two-phase commit over Raft groups.
     </p>
     <p>
       With 3 nodes on one machine, the first write after a leader stop takes a median of
@@ -195,9 +215,11 @@ p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
     </p>
     <p>
       A deterministic simulator runs the three nodes, their engines' background threads and
-      the clients under one seeded scheduler. With the fix taken out, it reproduces the
-      storage engine's lost wakeup that CI found first as a hung job, in <strong>10 of 200
-      engine seeds</strong> (the first at seed 8), and the same seeds pass with the fix. It reproduces a bug CI found; it did not find it.
+      the clients under one seeded scheduler, and <strong>200 of 200 cluster seeds</strong> check
+      as linearizable. With the fix taken out, it reproduces the storage engine's
+      lost-wakeup hang, which CI found first as a hung job, in 10 of 200 engine seeds (the
+      first at seed 8), and the same seeds pass with the fix. It reproduces a bug CI found;
+      it did not find it.
       A seed sweep on GitHub Actions is configured to run fresh seeds every 6 hours, and the
       results page lists the sweeps recorded so far.
     </p>
@@ -216,14 +238,12 @@ p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
       <figcaption>The terminal on a given morning. Every number regenerates daily; nothing on this page is edited by hand.</figcaption>
     </figure>
     <p>
-      The data layer is the part I'd show an interviewer. A 20-hour rate-limited backfill
-      is distributed across a 12-worker CI matrix, with the partitioning invariants pinned
-      by tests and an idempotent merge: <strong>74k records in 70 minutes</strong>, 12/12
-      workers green on the first run. When Python became the bottleneck I wrote a C++17
-      parallel stream-reconstruction engine: <strong>2.0M messages/sec</strong>, 8&times; the
-      Python reference, output parity-pinned against it on all 246 files. Cross-feed
-      reconciliation caught my fill model <strong>overcounting by 1,735&times;</strong>; it
-      was counting cancels as trades.
+      The data layer is the part I'd show an interviewer. A long rate-limited backfill
+      is distributed across a CI matrix, with the partitioning invariants pinned by tests
+      and an idempotent merge. When Python became the bottleneck I wrote a C++ book
+      reconstruction tool. Cross-feed reconciliation
+      against the on-chain trade tape caught my fill model <strong>overcounting by
+      1,735&times;</strong>; it was counting cancels as trades.
     </p>
     <p>
       The research side exists to attack its own backtests: walk-forward validation, vol
@@ -249,9 +269,9 @@ p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
     </figure>
     <p>
       The result I trust most is a negative one: a depression finding that looked real
-      until the robustness battery (age regression, 5,000-shuffle permutation tests,
-      cross-site validation, ComBat) exposed it as a spectral confound between recording
-      sites.
+      until the robustness battery (age-confound checks, permutation tests, cross-site
+      validation, ComBat) exposed it as a recording-site confound: AUC 0.97, then chance
+      across sites.
     </p>
   </section>
 
@@ -295,16 +315,15 @@ p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
   <section class="job">
     <h3>Bridge AI <span class="meta">Co-founder &amp; Software Engineer · Nov 2025–</span></h3>
     <p>
-      An agentic system that takes real CRM actions across a 71-tool registry, at
-      <strong>98% tool-selection accuracy</strong> (162 of 165 labeled tasks over 3 runs). All 22 state-mutating capabilities
-      are confirm-gated or undo-backed, enforced as a load-time invariant so nobody can
+      A production LLM agent that takes real actions on customer CRMs through 71 tools, at
+      <strong>98% tool-selection accuracy on 165 evals</strong>. Every state-mutating tool
+      is confirm-gated or undo-backed, enforced as a load-time invariant so nobody can
       ship a tool that skips it. The routing layer spreads calls across 6 LLM providers
       with per-task routing, fallback chains, and per-call cost attribution, and
       <strong>99.7% of production calls succeed on the first try</strong>; a dual-judge
       benchmark exposed misrouted traffic, and rerouting <strong>cut per-task inference
-      cost 73%</strong> at tied quality. RAG is hybrid (pgvector HNSW fused with Postgres full-text ranking by RRF) at
-      <strong>97.8% answer accuracy</strong>, and fp16 quantization halved
-      vector storage at no measured recall cost.
+      cost 73%</strong>. RAG is hybrid (pgvector HNSW fused with Postgres full-text ranking
+      by RRF) at <strong>97.8% answer accuracy</strong>, inside a 1,100+ endpoint API.
     </p>
   </section>
 
@@ -317,7 +336,7 @@ p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
     <h3>A*STAR, Centre for Frontier AI Research <span class="meta">Research Intern · Jun–Sep 2024 · Singapore</span></h3>
     <p>
       Benchmarked 10 LLMs across 20 datasets on multimodal sarcasm detection under
-      Prof. Cheston Tan, then fine-tuned a custom model on what the benchmark showed.
+      Prof. Cheston Tan, then fine-tuned models on what the benchmark showed.
     </p>
   </section>
 
