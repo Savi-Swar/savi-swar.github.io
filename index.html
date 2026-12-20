@@ -90,10 +90,12 @@ p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
       That's <strong>23.7&times; naive</strong>. Against vLLM 0.34 on a T4 (Qwen2.5-1.5B,
       same session, both server orders, both servers caching prefixes), nanoserve serves
       <strong>1.11&times; vLLM's throughput on shared-prefix traffic</strong> at concurrency 32
-      and is level with it at 8. With vLLM's prefix cache off, the first token arrives
-      <strong>29% sooner</strong> at concurrency 1 (66.5 ms against 93.5 ms). A 7B model on one
-      L4 stays <strong>within 8% of vLLM</strong> (0.92&times; on shared prefix, 0.97&times; on
-      short prompts, vLLM ahead in both). Speculative decoding inside the graphed engine
+      and is level with it at 8. With vLLM's prefix cache off, so neither server answers
+      from a cache, the first token arrives <strong>29% sooner</strong> at concurrency 1
+      (66.5 ms against 93.5 ms); with its cache on, vLLM answers repeated prompts sooner,
+      in 44.6 ms. A 7B model on one L4 serves <strong>1.01&times; vLLM's throughput</strong> at
+      concurrency 32 on short prompts and on shared prefix, ranges apart in each order
+      (0.99&times; at concurrency 8, vLLM ahead). Speculative decoding inside the graphed engine
       matches vLLM's own n-gram speculation at concurrency 1 (1.01 to 1.04 of its throughput,
       within noise).
     </p>
