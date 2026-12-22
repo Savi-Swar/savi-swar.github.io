@@ -146,8 +146,9 @@ p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
       next accepted order had a median of 65.5 to 65.9 ms and a <strong>p99 of 91.8 to
       93.9 ms</strong> across the three 1,000-kill runs; 2,994 of the 3,000 were under 100 ms.
       A simulated 7-day contest of 200 bots over gRPC, FIX and WebSocket sent
-      <strong>100M messages with no incident</strong>, and every shard log replayed
-      identically. The results page shows each run's numbers from the committed JSON.
+      <strong>100.05M order messages with no incident</strong>, 63,402,397 of them new
+      orders, and every shard log replayed identically. The target of 100M new orders
+      is not met yet. The results page shows each run's numbers from the committed JSON.
     </p>
   </section>
 
