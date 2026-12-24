@@ -391,14 +391,14 @@ p99 TTFT: 62.9 s (naive) → 0.57 s (final)</pre>
     <h3>Bridge AI <span class="meta">Co-founder &amp; Software Engineer · Nov 2025–</span></h3>
     <p>
       A production LLM agent that takes real actions on customer CRMs through 71 tools, at
-      <strong>98% tool-selection accuracy on 165 evals</strong>. Every state-mutating tool
+      <strong>98.2% accuracy (162 of 165 evals)</strong>. Every state-mutating tool
       is confirm-gated or undo-backed, enforced as a load-time invariant so nobody can
       ship a tool that skips it. The routing layer spreads calls across 6 LLM providers
       with per-task routing, fallback chains, and per-call cost attribution, and
       <strong>99.7% of production calls succeed on the first try</strong>; a dual-judge
       benchmark exposed misrouted traffic, and rerouting <strong>cut per-task inference
       cost 73%</strong>. RAG is hybrid (pgvector HNSW fused with Postgres full-text ranking
-      by RRF) at <strong>98.2% answer accuracy</strong>, inside a 1,100+ endpoint API.
+      by RRF), inside a 1,100+ endpoint API.
     </p>
   </section>
 
