@@ -79,13 +79,13 @@
       split-K) and CUDA graphs, measured on one T4:
     </p>
 <pre class="ladder">                  tok/s
-naive                24  ▌
-static batching     126  ██▌
-continuous          243  █████
-paged KV + triton   252  █████▎
-+ CUDA graphs       578  ████████████
+naive              24.4  ▌
+static batching   126.3  ██▌
+continuous        242.8  █████
+paged KV + triton 251.7  █████▎
++ CUDA graphs     578.3  ████████████
 
-p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
+p99 TTFT: 62.9 s (naive) → 0.57 s (final)</pre>
     <p>
       That's <strong>23.7&times; naive</strong>. Against vLLM 0.34 on a T4 (Qwen2.5-1.5B,
       same session, both server orders, both servers caching prefixes), nanoserve serves
@@ -101,8 +101,10 @@ p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
     </p>
     <p>
       Where it trails: on short prompts with no shared prefix, against vLLM decoding plain
-      greedy, nanoserve serves 88% to 96% of its throughput across concurrency 1, 8 and 32,
-      and on the original 0.5B matched workload the graphed engine reaches 0.86 of vLLM
+      greedy, nanoserve serves 97% of its throughput at concurrency 8 and 95% to 96% at 32,
+      vLLM ahead in every cell; at concurrency 1 the engine's T4 defaults serve
+      <strong>1.055&times; vLLM's throughput</strong> in both orders. On the original 0.5B
+      matched workload the graphed engine reaches 0.86 of vLLM
       (5 runs each, 95% interval 0.71 to 1.06). The kernel is up to 7.8&times;
       faster than PyTorch's SDPA path at the op level (batch 1 to 32), and CUDA graphs cut a
       batch-1 decode step from 34 ms to 9.4 ms.
@@ -112,7 +114,7 @@ p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
       decisions as the Python scheduler by hash over replayed traces, with a lock-free
       allocator that holds 365 Mops/s at 8 threads. A 7B model split across two T4s with
       pipeline parallelism stays token-exact; interleaving microbatches cut p99
-      time-to-first-token from 3.5 s to 0.50 s on the same 24-request workload, at a cost in
+      time-to-first-token from 3.48 s to 0.50 s on the same 24-request workload, at a cost in
       throughput (97 vs 114 tok/s).
     </p>
     <p>
@@ -130,9 +132,9 @@ p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
     <p>
       A sharded matching engine in C++20, served over gRPC and deployable on Kubernetes,
       built to be deterministic: the same input file produces a byte-identical trade log,
-      and CI checks it. It processes <strong>20.4M messages/s per shard in-process</strong>
+      and CI checks it. It processes <strong>20.36M messages/s per shard in-process</strong>
       at <strong>p99 208 ns</strong> per message: one Apple M4 shard, 1M messages over 4
-      symbols, median of 11 replay processes (20.1M to 20.7M across processes, load average
+      symbols, median of 11 replay processes (20.08M to 20.70M across processes, load average
       2.1), with the order id history on; the history costs about 4% on this machine. Before
       it, an interleaved A/B caught the pre-trade risk layer cutting replay to under a
       quarter of the bare engine's speed, with byte-identical output; after the fix the
@@ -142,13 +144,15 @@ p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
       A Raft-replicated shard took 1,000 SIGKILLs of its leader under client load (fsync
       off, snapshots on): <strong>4,068,021 orders acknowledged, none missing from the final
       log, none accepted twice</strong>, and all three replicas ended with identical logs.
-      In 3,000 more kills on GitHub Actions runners (fsync off), failover from the kill to the
-      next accepted order had a median of 65.5 to 65.9 ms and a <strong>p99 of 91.8 to
-      93.9 ms</strong> across the three 1,000-kill runs; 2,994 of the 3,000 were under 100 ms.
-      A simulated 7-day contest of 200 bots over gRPC, FIX and WebSocket sent
-      <strong>100.05M order messages with no incident</strong>, 63,402,397 of them new
-      orders, and every shard log replayed identically. The target of 100M new orders
-      is not met yet. The results page shows each run's numbers from the committed JSON.
+      In 3,000 more kills on GitHub Actions runners with fsync on (three pre-registered
+      1,000-kill runs), failover from the kill to the next accepted order had a median of
+      65.8 to 68.3 ms and a <strong>p99 of 93.4 to 99.8 ms</strong>; 2,986 of the 3,000 were
+      under 100 ms, so the target of every one under 100 ms is not met (with fsync off, 2,994
+      of 3,000).
+      A simulated 7-day contest of 200 bots over gRPC, FIX and WebSocket carried
+      <strong>100,003,237 new orders with no incident</strong>, and every shard log replayed
+      identically. The target of 100M new orders is met, in a pre-registered run where 12 of
+      12 claims held. The results page shows each run's numbers from the committed JSON.
     </p>
   </section>
 
@@ -162,17 +166,17 @@ p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
       single gaps are +0.62 (ArguAna, in my favour) and &minus;0.58 (Touch&eacute;-2020,
       against me).
       Hybrid retrieval, BM25 plus bge-small vectors fused by reciprocal rank fusion, adds
-      <strong>up to +12.3 nDCG@10 points</strong> over BM25 (FiQA) and +7.03 on average across
+      <strong>up to +12.26 nDCG@10 points</strong> over BM25 (FiQA) and +7.03 on average across
       SciFact, NFCorpus and FiQA. A zero-shot cross-encoder reranker made the fused list worse
       on two of the three, and I report that too.
     </p>
     <p>
       The vector index is a hand-written HNSW: on 1,000,000 arXiv abstract vectors it reaches
-      <strong>recall@10 of 0.966</strong> at ef&nbsp;=&nbsp;40, at 29.4k queries/s on all
-      cores of an M4 (hnswlib on the same vectors: 0.963 at 24.6k, though its macOS arm64
+      <strong>recall@10 of 0.9661</strong> at ef&nbsp;=&nbsp;40, at 29,360 queries/s on all
+      cores of an M4 (hnswlib on the same vectors: 0.9626 at 24,635, though its macOS arm64
       build has no NEON kernels, so that is not a fair speed comparison). BM25 queries use
       MaxScore pruning, which returns the exact top-k of exhaustive scoring and runs
-      <strong>5.8&times; faster</strong> on the 2.7M-document NQ corpus (133 to 772 queries/s). A
+      <strong>5.78&times; faster</strong> on the 2.7M-document NQ corpus (133 to 772 queries/s). A
       <a href="/search-engine/">live demo</a> searches 2M arXiv documents.
     </p>
   </section>
@@ -187,12 +191,15 @@ p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
       workload lands <strong>within 1.28x of RocksDB's median</strong>, inside the 2x target.
       Five of the six are inside the measured noise, with run-to-run spreads of up to 62%, so
       there the honest result is &ldquo;not distinguishable&rdquo;, not &ldquo;faster&rdquo;;
-      read-only C is a real 1.28x gap in RocksDB's favour. Both engines ran with fsync off,
-      on a laptop with some swap in use. Point reads' own p99 is
+      read-only C is a real 1.28x gap in RocksDB's favour. That run had RocksDB's statistics
+      on; rerun with them off, every workload is within 1.54x on medians, C the widest. Both
+      engines ran with fsync off, on a laptop with some swap in use. Point reads' own p99 is
       <strong>at most 22 &micro;s</strong> across workloads, median of 3 runs (RocksDB also at most
       22 &micro;s); the worst single run reached 112 &micro;s, still under the 1 ms target. Write amplification is
       higher, 4.0 to 4.2 against RocksDB's 3.4 to 3.9, and the 500k writes/s target is not
-      met: 228k at 1000 B values and 326k at 100 B (RocksDB 285k and 476k, one run each).
+      met: 277k to 391k writes/s at 100 B values on Linux runners (medians of 6 runs in each
+      of 6 jobs on 4 CPU models), and on the laptop 228k at 1000 B values and 326k at 100 B
+      (RocksDB 285k and 476k, one run each).
       On columnar tick data it beats DuckDB on all 5 aggregate queries
       <strong>via chunk statistics</strong> (q4: 2.0 ms against 445 ms, answered from per-chunk
       statistics); with statistics off, q4 decodes every row and is 7.14&times; slower than
@@ -207,12 +214,12 @@ p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
       With 3 nodes on one machine, the first write after a leader stop takes a median of
       <strong>120 ms</strong> (worst 591 ms over 10 runs). Transactions ran
       <strong>50 hours of load</strong> under Jepsen-style fault injection at one commit,
-      summed over 304 short chunks on 16 parallel 3-node clusters (about 3 h each): 56,408
+      summed over 304 short chunks run in parallel on GitHub's runners: 56,408
       faults, 0 snapshot-isolation violations. The first 50-hour attempt found a stale
       read and was stopped; its suspected source, a snapshot install cut short by a kill, got
       fixes, and the campaign restarted from zero. One stale read in a crash test, in the
       same area, is still unexplained; it has not reproduced in 1,200 reruns. A campaign isolating the leader together with a learner, 10 hours
-      of load over 64 chunks on 8 parallel clusters, was linearizable in every chunk, and a
+      of load summed over 64 chunks, was linearizable in every chunk, and a
       build that deliberately confirms reads through the learner fails the same chunk, as it
       must.
     </p>
@@ -301,6 +308,74 @@ p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
     notes</a>. The failures are more useful than the wins.
   </p>
 
+  <h2 id="in-progress">In progress</h2>
+
+  <p>
+    Newer work, started in December 2026. Each entry carries only what is measured and
+    committed so far; nothing here is a projection.
+  </p>
+
+  <section class="project">
+    <h3>ITCH feed handler and tick-to-trade path <span class="meta">exchange-engine · <a href="https://github.com/Savi-Swar/exchange-engine/tree/main/src/itch">source</a></span></h3>
+    <p>
+      A C++ Nasdaq ITCH 5.0 feed handler that keeps an order-by-order book, with exact queue
+      positions, for all 7,380 stocks of a Nasdaq BX day (29,156,757 messages) at 43.1M
+      messages/s on one M4 core, equal to my Python converter's books for its 24 stocks at
+      all 30 checkpoints; the tick-to-trade path on top of it is not built yet.
+    </p>
+  </section>
+
+  <section class="project">
+    <h3>Queue truth check <span class="meta">exchange-engine · <a href="https://github.com/Savi-Swar/exchange-engine/blob/main/src/itch/truth.h">source</a></span></h3>
+    <p>
+      An exploratory count on the same day: 580,281 of 581,525 executions (99.79%) went to
+      the first order of the best level, all 1,244 others fall in one class (executed one cent
+      past the display price), and all 1,594 takers that my engine's replay filled against a
+      different order than Nasdaq named trace back to it, 663 directly and 931 as knock-ons.
+      One venue, one day, no prediction written first.
+    </p>
+  </section>
+
+  <section class="project">
+    <h3>RL post-training on nanoserve <span class="meta">nanoserve · <a href="https://github.com/Savi-Swar/nanoserve/tree/main/rl">source</a> · <a href="https://github.com/Savi-Swar/nanoserve/blob/main/docs/rl_s1_t4.md">session 1</a></span></h3>
+    <p>
+      A GRPO training loop with nanoserve as the rollout engine: on two T4s with Qwen2.5-0.5B
+      it served rollouts at 1.86&times; Hugging Face generate's tokens per second and made GRPO
+      steps 1.34&times; faster. The second session, three seeds scored on GSM8K and MATH-500,
+      has a frozen prediction and no result yet.
+    </p>
+  </section>
+
+  <section class="project">
+    <h3>How prediction markets price events <span class="meta"><a href="https://github.com/Savi-Swar/prediction-markets">source</a></span></h3>
+    <p>
+      A pre-registered study of Kalshi and Polymarket prices from free public data. Two of
+      three questions are scored on held-out data: on news absorption all four claims held
+      (half of a release's move within a median of 2 minutes, exactly on the band's edge), and
+      on the cross-venue no-arbitrage band four of five held, with FOMC violations at 20.2%
+      of matched minutes against a predicted 2% at most. The third question has not been run.
+    </p>
+  </section>
+
+  <section class="project">
+    <h3>Paper market maker <span class="meta"><a href="https://github.com/Savi-Swar/market-maker">source</a></span></h3>
+    <p>
+      A paper market maker on a live public crypto order-level feed, with fills simulated
+      from exact queue position and every paper dollar attributed to spread, adverse
+      selection, inventory and fees. Paper only, no real orders; no results yet.
+    </p>
+  </section>
+
+  <section class="project">
+    <h3>rlsmith <span class="meta"><a href="https://github.com/Savi-Swar/rlsmith">source</a></span></h3>
+    <p>
+      An open-source tool for RL fine-tuning of small open models on your own task: a
+      preflight that says whether RL can work on it, GRPO training on nanoserve's engine, a
+      held-out verdict against the base model, and an OpenAI-compatible server. Pre-release:
+      it runs end to end on CPU with a tiny model in CI, and no GPU result is measured yet.
+    </p>
+  </section>
+
   <h2 id="work">Work</h2>
 
   <section class="job">
@@ -326,7 +401,7 @@ p99 TTFT: 63 s (naive) → 0.57 s (final)</pre>
       <strong>99.7% of production calls succeed on the first try</strong>; a dual-judge
       benchmark exposed misrouted traffic, and rerouting <strong>cut per-task inference
       cost 73%</strong>. RAG is hybrid (pgvector HNSW fused with Postgres full-text ranking
-      by RRF) at <strong>97.8% answer accuracy</strong>, inside a 1,100+ endpoint API.
+      by RRF) at <strong>98.2% answer accuracy</strong>, inside a 1,100+ endpoint API.
     </p>
   </section>
 
