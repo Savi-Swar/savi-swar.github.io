@@ -11,8 +11,8 @@
 <meta property="og:title" content="Savitur Swarup">
 <meta property="og:description" content="CS and finance at Penn. I build systems from scratch and benchmark them against the ones people use.">
 <meta property="og:image" content="https://saviturswarup.com/assets/og.png">
-<meta property="og:image:width" content="800">
-<meta property="og:image:height" content="420">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Savitur Swarup">
 <meta name="twitter:description" content="CS and finance at Penn. I build systems from scratch and benchmark them against the ones people use.">
@@ -48,13 +48,13 @@
 </div>
 <figure>
 <dl class="bars">
-<dt>naive loop</dt><dd><span class="track"><i style="width:4.2%"></i></span><span class="v">24.4</span></dd>
-<dt>static batching</dt><dd><span class="track"><i style="width:21.8%"></i></span><span class="v">126.3</span></dd>
-<dt>continuous batching</dt><dd><span class="track"><i style="width:42.0%"></i></span><span class="v">242.8</span></dd>
-<dt>paged KV cache</dt><dd><span class="track"><i style="width:35.6%"></i></span><span class="v">206.0</span></dd>
-<dt>paged + Triton kernel</dt><dd><span class="track"><i style="width:43.5%"></i></span><span class="v">251.7</span></dd>
-<dt>continuous + Triton kernel</dt><dd><span class="track"><i style="width:45.3%"></i></span><span class="v">262.0</span></dd>
-<dt>paged + kernel + CUDA graphs</dt><dd class="hi"><span class="track"><i style="width:100.0%"></i></span><span class="v">578.3</span></dd>
+<dt>naive loop</dt><dd><span class="plot"><i style="width:4.2%"></i><span class="v" style="left:4.2%">24.4</span></span></dd>
+<dt>static batching</dt><dd><span class="plot"><i style="width:21.8%"></i><span class="v" style="left:21.8%">126.3</span></span></dd>
+<dt>continuous batching</dt><dd><span class="plot"><i style="width:42.0%"></i><span class="v" style="left:42.0%">242.8</span></span></dd>
+<dt>paged KV cache</dt><dd><span class="plot"><i style="width:35.6%"></i><span class="v" style="left:35.6%">206.0</span></span></dd>
+<dt>paged + Triton kernel</dt><dd><span class="plot"><i style="width:43.5%"></i><span class="v" style="left:43.5%">251.7</span></span></dd>
+<dt>continuous + Triton kernel</dt><dd><span class="plot"><i style="width:45.3%"></i><span class="v" style="left:45.3%">262.0</span></span></dd>
+<dt>paged + kernel + CUDA graphs</dt><dd class="hi"><span class="plot"><i style="width:100.0%"></i><span class="v" style="left:100.0%">578.3</span></span></dd>
 </dl>
 <figcaption>Peak throughput of each engine version, tok/s on one T4.</figcaption>
 </figure>
@@ -68,12 +68,12 @@
 </div>
 <figure>
 <dl class="bars">
-<dt>1 shard</dt><dd><span class="track"><i style="width:37.2%"></i></span><span class="v">21.1M</span></dd>
-<dt>2</dt><dd><span class="track"><i style="width:57.0%"></i></span><span class="v">32.3M</span></dd>
-<dt>4</dt><dd><span class="track"><i style="width:76.4%"></i></span><span class="v">43.4M</span></dd>
-<dt>6</dt><dd><span class="track"><i style="width:87.3%"></i></span><span class="v">49.6M</span></dd>
-<dt>8</dt><dd><span class="track"><i style="width:95.3%"></i></span><span class="v">54.1M</span></dd>
-<dt>10</dt><dd><span class="track"><i style="width:100.0%"></i></span><span class="v">56.8M</span></dd>
+<dt>1 shard</dt><dd><span class="plot"><i style="width:37.2%"></i><span class="v" style="left:37.2%">21.1M</span></span></dd>
+<dt>2</dt><dd><span class="plot"><i style="width:57.0%"></i><span class="v" style="left:57.0%">32.3M</span></span></dd>
+<dt>4</dt><dd><span class="plot"><i style="width:76.4%"></i><span class="v" style="left:76.4%">43.4M</span></span></dd>
+<dt>6</dt><dd><span class="plot"><i style="width:87.3%"></i><span class="v" style="left:87.3%">49.6M</span></span></dd>
+<dt>8</dt><dd><span class="plot"><i style="width:95.3%"></i><span class="v" style="left:95.3%">54.1M</span></span></dd>
+<dt>10</dt><dd><span class="plot"><i style="width:100.0%"></i><span class="v" style="left:100.0%">56.8M</span></span></dd>
 </dl>
 <figcaption>Messages matched per second by number of shards, all on one M4. An earlier run than the 20.36M figure.</figcaption>
 </figure>
@@ -87,12 +87,12 @@
 </div>
 <figure>
 <dl class="bars">
-<dt>A</dt><dd><span class="track"><i style="width:65.0%"></i><b style="left:83.3%"></b></span><span class="v">0.78</span></dd>
-<dt>B</dt><dd><span class="track"><i style="width:70.8%"></i><b style="left:83.3%"></b></span><span class="v">0.85</span></dd>
-<dt>C</dt><dd><span class="track"><i style="width:54.2%"></i><b style="left:83.3%"></b></span><span class="v">0.65</span></dd>
-<dt>D</dt><dd><span class="track"><i style="width:71.7%"></i><b style="left:83.3%"></b></span><span class="v">0.86</span></dd>
-<dt>E</dt><dd><span class="track"><i style="width:89.2%"></i><b style="left:83.3%"></b></span><span class="v">1.07</span></dd>
-<dt>F</dt><dd><span class="track"><i style="width:90.0%"></i><b style="left:83.3%"></b></span><span class="v">1.08</span></dd>
+<dt>A</dt><dd><span class="plot"><i style="width:65.0%"></i><b style="left:83.3%"></b><span class="v" style="left:65.0%">0.78</span></span></dd>
+<dt>B</dt><dd><span class="plot"><i style="width:70.8%"></i><b style="left:83.3%"></b><span class="v" style="left:70.8%">0.85</span></span></dd>
+<dt>C</dt><dd><span class="plot"><i style="width:54.2%"></i><b style="left:83.3%"></b><span class="v" style="left:54.2%">0.65</span></span></dd>
+<dt>D</dt><dd><span class="plot"><i style="width:71.7%"></i><b style="left:83.3%"></b><span class="v" style="left:71.7%">0.86</span></span></dd>
+<dt>E</dt><dd><span class="plot"><i style="width:89.2%"></i><b style="left:83.3%"></b><span class="v" style="left:89.2%">1.07</span></span></dd>
+<dt>F</dt><dd><span class="plot"><i style="width:90.0%"></i><b style="left:83.3%"></b><span class="v" style="left:90.0%">1.08</span></span></dd>
 </dl>
 <figcaption>YCSB throughput as a fraction of RocksDB&rsquo;s on the same laptop. The line is RocksDB. On F the two run orders disagree.</figcaption>
 </figure>
@@ -116,7 +116,7 @@
 <p class="links"><a href="/vig/">Open the terminal</a> <a href="https://github.com/Savi-Swar/StrategyBuilder">Code</a></p>
 </div>
 <figure>
-<a href="/vig/"><img src="assets/vig.jpg" alt="The Vig terminal&rsquo;s desk screen" loading="lazy"></a>
+<a href="/vig/"><img src="assets/vig-detail.jpg" alt="Part of the Vig terminal&rsquo;s desk screen" width="1400" height="791" loading="lazy"></a>
 </figure>
 </article>
 <article class="proj">
