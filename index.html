@@ -159,6 +159,8 @@
 
 <p class="now">An <a href="https://github.com/Savi-Swar/exchange-engine/tree/main/src/itch">ITCH feed handler</a> for the exchange (43.1M messages/s on one core so far), a <a href="https://github.com/Savi-Swar/prediction-markets">study of Kalshi and Polymarket prices</a>, and a <a href="https://github.com/Savi-Swar/market-maker">paper market maker</a>.</p>
 
+<p class="now">With the feed handler I graded the fill rules a backtest uses against the true queue of one Nasdaq BX day: 50 stocks, 99,904 hypothetical orders. The main prediction, that a fill-on-touch backtest overstates P&amp;L by at least 0.5 of the value of queue position, <a href="https://github.com/Savi-Swar/exchange-engine#backtest-fill-estimators-against-the-bx-days-true-queue-2026-12-26">was not held</a>. On this day that value&rsquo;s 95% interval reaches 0, so the claim is undefined. The L2 queue model closest to the true position also came out the most pessimistic in P&amp;L, and the run doesn&rsquo;t say why.</p>
+
 <p class="now"><a href="https://github.com/Savi-Swar/nanoserve/tree/main/rl">RL fine-tuning</a> on top of nanoserve. The first scored runs are in: GRPO with nanoserve doing the rollouts took Qwen2.5-0.5B from 38.1% to 52.9% on GSM8K, and from 16.8% to 25.3% on MATH-500, which it never trained on (<a href="https://github.com/Savi-Swar/nanoserve/blob/main/docs/rl_s2_t4.md">mean of 3 seeds</a>). Some of the GSM8K gain may be the model learning the answer format.</p>
 
 <h2>School</h2>
