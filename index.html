@@ -82,7 +82,7 @@
 <div>
 <h3><a href="https://github.com/Savi-Swar/storage-engine">storage-engine</a></h3>
 <p class="tech">Rust</p>
-<p>An LSM-tree key-value store, sharded and replicated with Raft, with transactions. RocksDB is still faster on most YCSB workloads, but never by more than 1.54&times;. Writes run at 277k to 391k/s and I wanted 500k.</p>
+<p>An LSM-tree key-value store, sharded and replicated with Raft, with transactions. RocksDB is still faster on most YCSB workloads, but never by more than 1.54&times;. The latest write path runs at 469k to 533k writes/s on GitHub&rsquo;s Linux runners, a median 8% faster than the build before it, but it reached the 500k I wanted in only 2 of 6 jobs.</p>
 <p class="links"><a href="https://github.com/Savi-Swar/storage-engine">Code</a> <a href="/storage-engine/">Results</a></p>
 </div>
 <figure>
@@ -162,6 +162,8 @@
 <p class="now">With the feed handler I graded the fill rules a backtest uses against the true queue of one Nasdaq BX day: 50 stocks, 99,904 hypothetical orders. The main prediction, that a fill-on-touch backtest overstates P&amp;L by at least 0.5 of the value of queue position, <a href="https://github.com/Savi-Swar/exchange-engine#backtest-fill-estimators-against-the-bx-days-true-queue-2026-12-26">was not held</a>. On this day that value&rsquo;s 95% interval reaches 0, so the claim is undefined. The L2 queue model closest to the true position also came out the most pessimistic in P&amp;L, and the run doesn&rsquo;t say why.</p>
 
 <p class="now">Then the same test on Nasdaq&rsquo;s main exchange for the same day: 268,744,780 messages, 50 stocks, 100,000 hypothetical orders. The prediction <a href="https://github.com/Savi-Swar/exchange-engine#backtest-fill-estimators-against-one-nasdaq-main-exchange-days-true-queue-2026-12-26">was not held there either</a>. On that day the value of queue position at 60 s came out negative, &minus;0.0587 ticks (95% interval &minus;0.0995 to &minus;0.0242), and fill-on-touch understated P&amp;L instead of overstating it.</p>
+
+<p class="now"><a href="https://github.com/Savi-Swar/rlsmith">rlsmith</a>, a command-line tool that checks whether RL can make a small open model better at your task, then trains it on a free GPU and serves it. Its first run on a real model, the JSON extraction example on Kaggle&rsquo;s free T4s, took Qwen2.5-0.5B-Instruct from 0.243 to 0.960 on 300 held-out items after 30 minutes of training (<a href="https://github.com/Savi-Swar/rlsmith/blob/main/docs/json_t4.md">one seed</a>). Schema-constrained decoding alone got the base model to 0.437.</p>
 
 <p class="now"><a href="https://github.com/Savi-Swar/nanoserve/tree/main/rl">RL fine-tuning</a> on top of nanoserve. The first scored runs are in: GRPO with nanoserve doing the rollouts took Qwen2.5-0.5B from 38.1% to 52.9% on GSM8K, and from 16.8% to 25.3% on MATH-500, which it never trained on (<a href="https://github.com/Savi-Swar/nanoserve/blob/main/docs/rl_s2_t4.md">mean of 3 seeds</a>). Some of the GSM8K gain may be the model learning the answer format.</p>
 
