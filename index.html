@@ -82,7 +82,7 @@
 <div>
 <h3><a href="https://github.com/Savi-Swar/storage-engine">storage-engine</a></h3>
 <p class="tech">Rust</p>
-<p>An LSM-tree key-value store, sharded and replicated with Raft, with transactions. RocksDB is still faster on most YCSB workloads, but never by more than 1.55&times; on my laptop. The latest write path runs at 469k to 532k writes/s on GitHub&rsquo;s Linux runners, a median 8% faster than the build before it, but it reached the 500k I wanted in only 2 of 6 jobs.</p>
+<p>An LSM-tree key-value store, sharded and replicated with Raft, with transactions. RocksDB is still faster on most YCSB workloads, but never by more than 1.55&times; on my laptop. In a <a href="https://github.com/Savi-Swar/storage-engine/blob/main/results/fillbench/2026-12-30-rocksdb-h2h-main/outcome.md">Dec 30 head-to-head</a> on GitHub&rsquo;s Linux runners, the store wrote 100 B records at least 2.2&times; as fast as RocksDB in key order and 1.7&times; in random order, on all 5 CPU models tested. The latest write path runs at 469k to 532k writes/s there, a median 8% faster than the build before it, but it reached the 500k I wanted in only 2 of 6 jobs.</p>
 <p class="links"><a href="https://github.com/Savi-Swar/storage-engine">Code</a> <a href="/storage-engine/">Results</a></p>
 </div>
 <figure>
