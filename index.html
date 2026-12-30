@@ -43,7 +43,7 @@
 <div>
 <h3><a href="https://github.com/Savi-Swar/nanoserve">nanoserve</a></h3>
 <p class="tech">Python, PyTorch, Triton</p>
-<p>An LLM inference server I wrote from scratch. It started as a naive loop at 24.4 tok/s and now gets 578.3 out of the same T4. Against vLLM it does 1.11&times; the throughput on shared-prefix traffic and loses by a few percent on short prompts.</p>
+<p>An LLM inference server I wrote from scratch. It started as a naive loop at 24.4 tok/s and now gets 578.3 out of the same T4. Against vLLM it does 1.10&times; the throughput on shared-prefix traffic and loses by a few percent on short prompts.</p>
 <p class="links"><a href="https://github.com/Savi-Swar/nanoserve">Code</a></p>
 </div>
 <figure>
@@ -101,7 +101,7 @@
 <div>
 <h3><a href="https://github.com/Savi-Swar/search-engine">search-engine</a></h3>
 <p class="tech">Rust</p>
-<p>A search engine with BM25, an HNSW vector index and hybrid ranking, all written from scratch. BM25 scores within 0.3 nDCG@10 of Lucene on 13 BEIR datasets. The demo searches 2M arXiv papers.</p>
+<p>A search engine with BM25, an HNSW vector index and hybrid ranking, all written from scratch. BM25 scores within 0.3 nDCG@10 points of Lucene on all 13 BEIR datasets, with Lucene&rsquo;s 1-byte length norms. The demo searches 1,999,486 arXiv papers.</p>
 <p class="links"><a href="https://github.com/Savi-Swar/search-engine">Code</a> <a href="/search-engine/">Try the demo</a></p>
 </div>
 <figure>
@@ -163,9 +163,9 @@
 
 <p class="now">Then the same test on Nasdaq&rsquo;s main exchange for the same day: 268,744,780 messages, 50 stocks, 100,000 hypothetical orders. The prediction <a href="https://github.com/Savi-Swar/exchange-engine#backtest-fill-estimators-against-one-nasdaq-main-exchange-days-true-queue-2026-12-26">was not held there either</a>. On that day the value of queue position at 60 s came out negative, &minus;0.0587 ticks (95% interval &minus;0.0995 to &minus;0.0242), and fill-on-touch understated P&amp;L instead of overstating it.</p>
 
-<p class="now"><a href="https://github.com/Savi-Swar/rlsmith">rlsmith</a>, a command-line tool that checks whether RL can make a small open model better at your task, then trains it on a free GPU and serves it. Its first run on a real model, the JSON extraction example on Kaggle&rsquo;s free T4s, took Qwen2.5-0.5B-Instruct from 0.243 to 0.960 on 300 held-out items after 30 minutes of training (<a href="https://github.com/Savi-Swar/rlsmith/blob/main/docs/json_t4.md">one seed</a>). Schema-constrained decoding alone got the base model to 0.437.</p>
+<p class="now"><a href="https://github.com/Savi-Swar/rlsmith">rlsmith</a>, a command-line tool that checks whether RL can make a small open model better at your task, then trains it on a free GPU and serves it. Its first run on a real model, the JSON extraction example on Kaggle&rsquo;s free T4s, took Qwen2.5-0.5B-Instruct from 73 to 288 of 300 held-out items after 30 minutes of training (<a href="https://github.com/Savi-Swar/rlsmith/blob/main/docs/json_t4.md">one seed</a>). Schema-constrained decoding alone got the base model to 131 of 300.</p>
 
-<p class="now"><a href="https://github.com/Savi-Swar/nanoserve/tree/main/rl">RL fine-tuning</a> on top of nanoserve. The first scored runs are in: GRPO with nanoserve doing the rollouts took Qwen2.5-0.5B from 38.1% to 52.9% on GSM8K, and from 16.8% to 25.3% on MATH-500, which it never trained on (<a href="https://github.com/Savi-Swar/nanoserve/blob/main/docs/rl_s2_t4.md">mean of 3 seeds</a>). Some of the GSM8K gain may be the model learning the answer format.</p>
+<p class="now"><a href="https://github.com/Savi-Swar/nanoserve/tree/main/rl">RL fine-tuning</a> on top of nanoserve. The first scored runs are in: GRPO with nanoserve doing the rollouts took Qwen2.5-0.5B from 38.1% to 52.8% on GSM8K, and from 16.8% to 25.3% on MATH-500, which it never trained on (<a href="https://github.com/Savi-Swar/nanoserve/blob/main/docs/rl_s2_t4.md">mean of 3 seeds</a>). Some of the GSM8K gain may be the model learning the answer format.</p>
 
 <h2>School</h2>
 
