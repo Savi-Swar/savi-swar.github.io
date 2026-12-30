@@ -82,14 +82,14 @@
 <div>
 <h3><a href="https://github.com/Savi-Swar/storage-engine">storage-engine</a></h3>
 <p class="tech">Rust</p>
-<p>An LSM-tree key-value store, sharded and replicated with Raft, with transactions. RocksDB is still faster on most YCSB workloads, but never by more than 1.54&times;. The latest write path runs at 469k to 533k writes/s on GitHub&rsquo;s Linux runners, a median 8% faster than the build before it, but it reached the 500k I wanted in only 2 of 6 jobs.</p>
+<p>An LSM-tree key-value store, sharded and replicated with Raft, with transactions. RocksDB is still faster on most YCSB workloads, but never by more than 1.55&times; on my laptop. The latest write path runs at 469k to 532k writes/s on GitHub&rsquo;s Linux runners, a median 8% faster than the build before it, but it reached the 500k I wanted in only 2 of 6 jobs.</p>
 <p class="links"><a href="https://github.com/Savi-Swar/storage-engine">Code</a> <a href="/storage-engine/">Results</a></p>
 </div>
 <figure>
 <dl class="bars">
-<dt>A</dt><dd><span class="plot"><i style="width:65.0%"></i><b style="left:83.3%"></b><span class="v" style="left:65.0%">0.78</span></span></dd>
-<dt>B</dt><dd><span class="plot"><i style="width:70.8%"></i><b style="left:83.3%"></b><span class="v" style="left:70.8%">0.85</span></span></dd>
-<dt>C</dt><dd><span class="plot"><i style="width:54.2%"></i><b style="left:83.3%"></b><span class="v" style="left:54.2%">0.65</span></span></dd>
+<dt>A</dt><dd><span class="plot"><i style="width:64.2%"></i><b style="left:83.3%"></b><span class="v" style="left:64.2%">0.77</span></span></dd>
+<dt>B</dt><dd><span class="plot"><i style="width:70.0%"></i><b style="left:83.3%"></b><span class="v" style="left:70.0%">0.84</span></span></dd>
+<dt>C</dt><dd><span class="plot"><i style="width:53.3%"></i><b style="left:83.3%"></b><span class="v" style="left:53.3%">0.64</span></span></dd>
 <dt>D</dt><dd><span class="plot"><i style="width:71.7%"></i><b style="left:83.3%"></b><span class="v" style="left:71.7%">0.86</span></span></dd>
 <dt>E</dt><dd><span class="plot"><i style="width:89.2%"></i><b style="left:83.3%"></b><span class="v" style="left:89.2%">1.07</span></span></dd>
 <dt>F</dt><dd><span class="plot"><i style="width:90.0%"></i><b style="left:83.3%"></b><span class="v" style="left:90.0%">1.08</span></span></dd>
