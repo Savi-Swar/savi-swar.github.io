@@ -43,7 +43,7 @@
 <div>
 <h3><a href="https://github.com/Savi-Swar/nanoserve">nanoserve</a></h3>
 <p class="tech">Python, PyTorch, Triton</p>
-<p>An LLM inference server I wrote from scratch. It started as a naive loop at 24.4 tok/s and now gets 578.3 out of the same T4. Against vLLM it does 1.10&times; the throughput on shared-prefix traffic and loses by a few percent on short prompts.</p>
+<p>An LLM inference server I wrote from scratch. It started as a naive loop at 24.4 tok/s and now gets 578.3 out of the same T4. Against vLLM it does 1.10&times; the throughput on shared-prefix traffic at 32 concurrent requests. On short prompts it trails vLLM by 3 to 5% at 8 and 32 requests and is 1.05&times; faster at one.</p>
 <p class="links"><a href="https://github.com/Savi-Swar/nanoserve">Code</a></p>
 </div>
 <figure>
@@ -63,7 +63,7 @@
 <div>
 <h3><a href="https://github.com/Savi-Swar/exchange-engine">exchange-engine</a></h3>
 <p class="tech">C++20, Raft</p>
-<p>A matching engine with Raft replication. One shard matches 20.36M messages/s. I killed the leader 1,000 times under load (fsync off) and it never lost an acknowledged order. It scales badly on a single machine: ten shards on my laptop only add up to 56.8M.</p>
+<p>A matching engine with Raft replication. One shard matches 20.36M messages/s in process on an M4. I killed the leader 1,000 times under load (fsync off) and it never lost an acknowledged order. It scales badly on a single machine: ten shards on my laptop only add up to 56.8M.</p>
 <p class="links"><a href="https://github.com/Savi-Swar/exchange-engine">Code</a> <a href="/exchange-engine/">Results</a></p>
 </div>
 <figure>
@@ -101,7 +101,7 @@
 <div>
 <h3><a href="https://github.com/Savi-Swar/search-engine">search-engine</a></h3>
 <p class="tech">Rust</p>
-<p>A search engine with BM25, an HNSW vector index and hybrid ranking, all written from scratch. BM25 scores within 0.3 nDCG@10 points of Lucene on all 13 BEIR datasets, with Lucene&rsquo;s 1-byte length norms. The demo searches 1,999,486 arXiv papers.</p>
+<p>A search engine with BM25, an HNSW vector index and hybrid ranking, all written from scratch. BM25 scores within 0.3 nDCG@10 points of Lucene on all 13 public BEIR datasets, with Lucene&rsquo;s 1-byte length norms. The demo runs on my laptop and searches 1,999,486 arXiv abstracts. When the laptop is off, it shows saved results.</p>
 <p class="links"><a href="https://github.com/Savi-Swar/search-engine">Code</a> <a href="/search-engine/">Try the demo</a></p>
 </div>
 <figure>
@@ -112,7 +112,7 @@
 <div>
 <h3><a href="/vig/">Vig</a></h3>
 <p class="tech">Python, GitHub Actions</p>
-<p>A market research terminal that rebuilds itself every day on GitHub Actions. My fill model turned out to overcount fills 1,735&times; because it counted cancels as trades.</p>
+<p>A market research terminal that a scheduled job regenerated every morning in summer 2026. It hasn&rsquo;t been updated since September. My fill model turned out to overcount fills 1,735&times; because it counted cancels as trades.</p>
 <p class="links"><a href="/vig/">Open the terminal</a> <a href="https://github.com/Savi-Swar/StrategyBuilder">Code</a></p>
 </div>
 <figure>
