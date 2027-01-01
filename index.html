@@ -63,7 +63,7 @@
 <div>
 <h3><a href="https://github.com/Savi-Swar/exchange-engine">exchange-engine</a></h3>
 <p class="tech">C++20, Raft</p>
-<p>A matching engine with Raft replication. One shard matches 20.36M messages/s in process on an M4. I killed the leader 1,000 times under load (fsync off) and it never lost an acknowledged order. It scales badly on a single machine: ten shards on my laptop only add up to 56.8M.</p>
+<p>A matching engine with Raft replication. One shard matches 20.36M messages/s in process on an M4. I killed the leader 1,000 times while a client kept sending orders, about 1,950 a second on average (fsync off), and it never lost an acknowledged order. It scales badly on a single machine: ten shards on my laptop only add up to 56.8M.</p>
 <p class="links"><a href="https://github.com/Savi-Swar/exchange-engine">Code</a> <a href="/exchange-engine/">Results</a></p>
 </div>
 <figure>
